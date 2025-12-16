@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz per Alessandra</title>
+    <style>
+        :root {
+            --primary-color: #6a1b9a; /* Un viola simile allo sfondo dello screen */
+            --secondary-color: #4a148c;
+            --accent-color: #00e676; /* Un verde per le risposte giuste */
+            --error-color: #ff1744;
+            --text-color: #333;
+            --bg-color: #f5f5f5;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 0 15px;
+        }
+
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+
+        .question-text {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            color: #222;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .option-label:hover {
+            background-color: #f9f9f9;
+        }
+
+        input[type="radio"] {
+            margin-right: 12px;
+            transform: scale(1.2);
+            accent-color: var(--primary-color);
+        }
+
+        /* Stili per la validazione */
+        .correct-answer {
+            background-color: rgba(0, 230, 118, 0.15) !important;
+            border-color: var(--accent-color) !important;
+            color: #00600f;
+        }
+
+        .wrong-answer {
+            background-color: rgba(255, 23, 68, 0.1) !important;
+            border-color: var(--error-color) !important;
+            opacity: 0.7;
+        }
+
+        .feedback-text {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            display: none;
+        }
+
+        .btn-container {
+            text-align: center;
+            margin: 40px 0 60px 0;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(106, 27, 154, 0.4);
+            transition: transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        #result-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .score-display {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 20px 0;
+        }
+
+        /* Mobile optimizations */
+        @media (max-width: 600px) {
+            h1 { font-size: 1.1rem; }
+            .container { padding: 0 10px; }
+            .question-card { padding: 15px; }
+            .option-label { padding: 10px; font-size: 0.95rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Quiz per Alessandra</h1>
+    <div class="subtitle">sperando che non ti turbi troppo</div>
+</header>
+
+<div class="container" id="quiz-container">
+    <!-- Le domande verranno inserite qui via JS -->
+</div>
+
+<div class="btn-container">
+    <button onclick="checkAnswers()" id="submit-btn">Verifica Risposte</button>
+    <button onclick="location.reload()" id="retry-btn" style="display:none; background-color: #555;">Riprova</button>
+</div>
+
+<div id="result-modal">
+    <div class="modal-content">
+        <h2>Risultato Finale</h2>
+        <div class="score-display" id="score">0/50</div>
+        <p id="message">Vediamo come è andata...</p>
+        <button onclick="closeModal()">Rivedi gli errori</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        // --- Teoria del Conflitto Realistico (Sherif) ---
+        {
+            q: "Chi è il principale autore della Teoria del Conflitto Realistico?",
+            options: ["Henri Tajfel", "Muzafer Sherif", "Serge Moscovici", "Fritz Heider"],
+            a: 1
+        },
+        {
+            q: "Nel famoso esperimento di Robbers Cave (campi estivi), cosa generava ostilità tra i gruppi?",
+            options: ["La semplice categorizzazione", "La competizione per risorse limitate", "La personalità autoritaria dei leader", "L'isolamento sociale"],
+            a: 1
+        },
+        {
+            q: "Secondo Sherif, qual è lo strumento fondamentale per ridurre il conflitto tra gruppi?",
+            options: ["Il contatto semplice", "La propaganda", "Gli scopi sovraordinati", "La separazione fisica"],
+            a: 2
+        },
+        {
+            q: "Cosa si intende per 'scopo sovraordinato'?",
+            options: ["Un obiettivo che può essere raggiunto solo con la cooperazione di entrambi i gruppi", "Un obiettivo imposto dal leader", "Vincere una competizione sportiva", "Eliminare l'altro gruppo"],
+            a: 0
+        },
+        {
+            q: "Nell'esperimento dei campi estivi, le fasi erano:",
+            options: ["Formazione, conflitto, cooperazione", "Conflitto, pace, guerra", "Formazione, isolamento, scioglimento", "Categorizzazione, confronto, pregiudizio"],
+            a: 0
+        },
+        {
+            q: "La teoria del conflitto realistico sostiene che il pregiudizio nasce da:",
+            options: ["Fattori di personalità", "Interessi incompatibili tra gruppi", "Processi cognitivi automatici", "Dissonanza cognitiva"],
+            a: 1
+        },
+        {
+            q: "L'esperimento di Sherif ha dimostrato che per creare un gruppo basta:",
+            options: ["Avere un nemico comune", "Interagire per un obiettivo comune", "Essere simili fisicamente", "Essere assegnati a caso"],
+            a: 1
+        },
+        
+        // --- Paradigma dei Gruppi Minimi (Tajfel) ---
+        {
+            q: "Chi ha ideato il paradigma dei 'gruppi minimi'?",
+            options: ["Muzafer Sherif", "Henri Tajfel", "Kurt Lewin", "Solomon Asch"],
+            a: 1
+        },
+        {
+            q: "Cosa dimostra il paradigma dei gruppi minimi?",
+            options: ["Che serve una storia di conflitto per generare odio", "Che la semplice categorizzazione in due gruppi crea favoritismo per l'ingroup", "Che i gruppi cooperano sempre naturalmente", "Che le risorse devono essere scarse per creare conflitto"],
+            a: 1
+        },
+        {
+            q: "Quale criterio usava Tajfel per dividere i partecipanti nei primi esperimenti?",
+            options: ["Preferenza per quadri di Klee o Kandinsky", "Orientamento politico", "Livello di intelligenza", "Etnia di appartenenza"],
+            a: 0
+        },
+        {
+            q: "Nei gruppi minimi, la strategia prevalente scelta dai partecipanti è:",
+            options: ["Il massimo profitto comune", "Il massimo profitto per l'ingroup", "La massima differenziazione positiva a favore dell'ingroup", "L'equità perfetta"],
+            a: 2
+        },
+        {
+            q: "Cosa significa 'massima differenziazione'?",
+            options: ["Guadagnare il più possibile in assoluto", "Assicurarsi che l'ingroup guadagni più dell'outgroup, anche a costo di guadagnare meno in assoluto", "Ignorare l'altro gruppo", "Cercare di confondere i gruppi"],
+            a: 1
+        },
+        {
+            q: "Secondo la Teoria dell'Identità Sociale (connessa ai gruppi minimi), perché favoriamo il nostro gruppo?",
+            options: ["Per ottenere vantaggi economici", "Per mantenere un'autostima positiva", "Per paura dell'outgroup", "Per obbedienza all'autorità"],
+            a: 1
+        },
+        {
+            q: "Quale condizione NON è necessaria nel paradigma dei gruppi minimi?",
+            options: ["Assenza di interazione faccia a faccia", "Anonimato", "Conflitto di interessi preesistente", "Assenza di legame tra criterio di categorizzazione e compito"],
+            a: 2
+        },
+
+        // --- Locus della Causalità (Heider/Weiner) ---
+        {
+            q: "Il 'Locus della causalità' distingue tra:",
+            options: ["Cause stabili e instabili", "Cause interne e cause esterne", "Cause controllabili e incontrollabili", "Cause passate e future"],
+            a: 1
+        },
+        {
+            q: "Chi è considerato il padre della teoria dell'attribuzione causale?",
+            options: ["Fritz Heider", "Sigmund Freud", "Jean Piaget", "Gustav Le Bon"],
+            a: 0
+        },
+        {
+            q: "Se attribuisco il successo di un esame alla mia intelligenza, sto facendo un'attribuzione:",
+            options: ["Esterna e instabile", "Interna e stabile", "Esterna e incontrollabile", "Casuale"],
+            a: 1
+        },
+        {
+            q: "Se attribuisco il fallimento alla sfortuna, il locus è:",
+            options: ["Interno", "Esterno", "Biologico", "Inconscio"],
+            a: 1
+        },
+        {
+            q: "Weiner ha aggiunto al Locus altre due dimensioni. Quali?",
+            options: ["Stabilità e Controllabilità", "Bontà e Cattiveria", "Velocità e Potenza", "Individuale e Collettivo"],
+            a: 0
+        },
+        {
+            q: "Nell'errore fondamentale di attribuzione, tendiamo a sovrastimare:",
+            options: ["Le cause situazionali (esterne)", "Le cause disposizionali (interne)", "Il caso", "L'influenza sociale"],
+            a: 1
+        },
+
+        // --- Teoria dell'Inferenza Corrispondente (Jones & Davis) ---
+        {
+            q: "La teoria dell'Inferenza Corrispondente è stata formulata da:",
+            options: ["Kelley", "Jones e Davis", "Heider", "Moscovici"],
+            a: 1
+        },
+        {
+            q: "Cosa cerca di spiegare l'Inferenza Corrispondente?",
+            options: ["Come inferiamo le intenzioni e le disposizioni stabili dal comportamento osservato", "Come si formano gli stereotipi", "Come i gruppi prendono decisioni", "Come si sviluppa l'intelligenza"],
+            a: 0
+        },
+        {
+            q: "Quale fattore aumenta la probabilità di un'inferenza corrispondente?",
+            options: ["Il comportamento è socialmente desiderabile", "Il comportamento è imposto da altri", "Il comportamento ha 'effetti non comuni'", "Il comportamento è abituale"],
+            a: 2
+        },
+        {
+            q: "Cosa si intende per 'effetti non comuni'?",
+            options: ["Conseguenze strane e rare", "Conseguenze specifiche di una scelta che la distinguono dalle altre alternative", "Effetti che non interessano a nessuno", "Effetti condivisi da tutte le opzioni"],
+            a: 1
+        },
+        {
+            q: "Se una persona si comporta in modo contrario alla desiderabilità sociale:",
+            options: ["È più facile inferire una sua disposizione interna", "È impossibile giudicarla", "Si attribuisce il comportamento alla situazione", "Non si fa alcuna inferenza"],
+            a: 0
+        },
+        {
+            q: "La 'libera scelta' è fondamentale perché:",
+            options: ["Se il comportamento è costretto, non dice nulla sulla personalità", "La libertà è un valore etico", "Permette di punire l'attore", "Rende l'azione più veloce"],
+            a: 0
+        },
+
+        // --- Teoria della Covariazione (Kelley) ---
+        {
+            q: "Il modello della covariazione di Kelley analizza tre dimensioni:",
+            options: ["Passato, Presente, Futuro", "Consenso, Specificità (Distintività), Coerenza", "Io, Es, Super-Io", "Attore, Osservatore, Pubblico"],
+            a: 1
+        },
+        {
+            q: "Il 'Consenso' nel modello di Kelley si riferisce a:",
+            options: ["Se l'attore è d'accordo con se stesso", "Se anche altre persone si comportano allo stesso modo in quella situazione", "Se c'è un accordo scritto", "Se l'azione è coerente nel tempo"],
+            a: 1
+        },
+        {
+            q: "Se la Specificità (Distintività) è ALTA (es. Luca ride solo con quel comico):",
+            options: ["È probabile un'attribuzione allo stimolo esterno (il comico)", "È probabile un'attribuzione alla persona (Luca)", "È un caso", "Non si può dire nulla"],
+            a: 0
+        },
+        {
+            q: "Se Consenso è BASSO, Specificità è BASSA e Coerenza è ALTA:",
+            options: ["L'attribuzione è alla situazione", "L'attribuzione è alla persona (disposizionale)", "L'attribuzione è alla fortuna", "L'attribuzione è all'oggetto"],
+            a: 1
+        },
+        {
+            q: "Kelley paragona l'uomo comune a:",
+            options: ["Un avvocato", "Un scienziato ingenuo", "Un bambino", "Un computer"],
+            a: 1
+        },
+        {
+            q: "La 'Coerenza' indica:",
+            options: ["Se l'attore reagisce allo stesso modo allo stesso stimolo in momenti diversi", "Se l'attore è una persona logica", "Se gli altri sono d'accordo", "Se lo stimolo è unico"],
+            a: 0
+        },
+
+        // --- Rappresentazioni Sociali (Moscovici) vs Scienza ---
+        {
+            q: "Chi ha introdotto il concetto di Rappresentazioni Sociali?",
+            options: ["Émile Durkheim", "Serge Moscovici", "Jean-Claude Abric", "Willem Doise"],
+            a: 1
+        },
+        {
+            q: "Qual è la differenza tra l'universo reificato e l'universo consensuale?",
+            options: ["Il primo è della scienza (rigore), il secondo del senso comune (dialogo)", "Il primo è religioso, il secondo laico", "Non c'è differenza", "Il primo è soggettivo, il secondo oggettivo"],
+            a: 0
+        },
+        {
+            q: "Qual è la funzione principale delle Rappresentazioni Sociali?",
+            options: ["Rendere familiare ciò che è ignoto", "Creare leggi scientifiche", "Distruggere la cultura", "Separare i gruppi"],
+            a: 0
+        },
+        {
+            q: "I due processi generatori delle rappresentazioni sociali sono:",
+            options: ["Assimilazione e Accomodamento", "Ancoraggio e Oggettivazione", "Stereotipizzazione e Pregiudizio", "Deduzione e Induzione"],
+            a: 1
+        },
+        {
+            q: "L'oggettivazione consiste nel:",
+            options: ["Trasformare un concetto astratto in un'immagine o entità concreta", "Classificare un oggetto", "Rifiutare la scienza", "Analizzare i dati oggettivi"],
+            a: 0
+        },
+        {
+            q: "L'ancoraggio serve a:",
+            options: ["Bloccare il pensiero", "Inserire il nuovo in categorie già note", "Costruire navi sociali", "Eliminare le emozioni"],
+            a: 1
+        },
+        {
+            q: "Rispetto alla scienza, la rappresentazione sociale:",
+            options: ["È inferiore e sbagliata", "È una forma di conoscenza con logiche diverse e pratiche", "È identica", "Non ha valore"],
+            a: 1
+        },
+
+        // --- Posizionamento Sociale e Rappresentazioni (Doise) ---
+        {
+            q: "Chi ha teorizzato l'articolazione psicosociologica e i livelli di analisi?",
+            options: ["Willem Doise", "Henri Tajfel", "Serge Moscovici", "Kurt Lewin"],
+            a: 0
+        },
+        {
+            q: "Secondo Doise, le rappresentazioni sociali dipendono:",
+            options: ["Solo dai processi cognitivi individuali", "Dal posizionamento sociale degli individui e dai rapporti tra gruppi", "Esclusivamente dai media", "Dalla genetica"],
+            a: 1
+        },
+        {
+            q: "Cosa si intende per 'ancoraggio sociologico' (Doise)?",
+            options: ["Che le credenze dipendono dalla posizione sociale occupata", "Che la società è ferma", "Che la sociologia è meglio della psicologia", "Che gli individui non hanno opinioni"],
+            a: 0
+        },
+        {
+            q: "Quanti livelli di analisi distingue Doise?",
+            options: ["Due (Individuale, Collettivo)", "Tre (Io, Tu, Noi)", "Quattro (Intrapersonale, Interpersonale, Posizionale, Ideologico)", "Cinque"],
+            a: 2
+        },
+        {
+            q: "Il rapporto tra posizionamento e rappresentazioni implica che:",
+            options: ["Tutti vedono il mondo allo stesso modo", "Gruppi diversi possono avere rappresentazioni diverse dello stesso oggetto", "La posizione sociale non conta", "Le rappresentazioni sono universali"],
+            a: 1
+        },
+        {
+            q: "Lo studio di Doise sulla scuola mostra che:",
+            options: ["Le rappresentazioni dell'intelligenza variano in base alla classe sociale", "La scuola è uguale per tutti", "L'intelligenza è solo genetica", "Non esistono differenze sociali"],
+            a: 0
+        },
+        {
+            q: "Il concetto di 'omologia strutturale' suggerisce:",
+            options: ["Una somiglianza tra le differenze nelle posizioni sociali e le differenze nelle prese di posizione (opinioni)", "Che tutti gli esseri umani sono uguali strutturalmente", "Che la società è un organismo biologico", "Che le strutture non cambiano"],
+            a: 0
+        },
+        {
+            q: "In sintesi, per Doise la psicologia sociale deve studiare:",
+            options: ["Solo il cervello", "L'individuo isolato", "Come le dinamiche sociali strutturano i processi cognitivi", "Le folle irrazionali"],
+            a: 2
+        },
+        // Domanda finale bonus/generale
+        {
+            q: "Qual è l'obiettivo comune di tutte queste teorie?",
+            options: ["Capire come l'individuo costruisce e comprende la realtà sociale", "Curare le malattie mentali", "Vendere prodotti", "Manipolare le masse"],
+            a: 0
+        }
+    ];
+
+    // Mescola le domande (Fisher-Yates Shuffle) per non averle sempre nello stesso ordine
+    // Commentare questa riga se si vuole mantenere l'ordine tematico
+    // questions.sort(() => Math.random() - 0.5);
+
+    function renderQuiz() {
+        const container = document.getElementById('quiz-container');
+        container.innerHTML = '';
+
+        questions.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = 'question-card';
+            
+            let optionsHtml = '';
+            item.options.forEach((opt, optIndex) => {
+                optionsHtml += `
+                    <label class="option-label" for="q${index}_opt${optIndex}">
+                        <input type="radio" name="q${index}" id="q${index}_opt${optIndex}" value="${optIndex}">
+                        <span>${opt}</span>
+                    </label>
+                `;
+            });
+
+            card.innerHTML = `
+                <div class="question-text">${index + 1}. ${item.q}</div>
+                <div class="options-container" id="options-${index}">
+                    ${optionsHtml}
+                </div>
+                <div class="feedback-text" id="feedback-${index}"></div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function checkAnswers() {
+        let score = 0;
+        let answeredCount = 0;
+        const total = questions.length;
+
+        questions.forEach((item, index) => {
+            const selected = document.querySelector(`input[name="q${index}"]:checked`);
+            const feedback = document.getElementById(`feedback-${index}`);
+            const optionsContainer = document.getElementById(`options-${index}`);
+            const labels = optionsContainer.querySelectorAll('.option-label');
+
+            // Reset styles
+            labels.forEach(l => {
+                l.classList.remove('correct-answer', 'wrong-answer');
+            });
+
+            if (selected) {
+                answeredCount++;
+                const val = parseInt(selected.value);
+                
+                // Highlight selected
+                if (val === item.a) {
+                    score++;
+                    labels[val].classList.add('correct-answer');
+                    feedback.textContent = "Corretto! Ottimo.";
+                    feedback.style.color = "var(--accent-color)";
+                } else {
+                    labels[val].classList.add('wrong-answer');
+                    // Show correct one
+                    labels[item.a].classList.add('correct-answer');
+                    feedback.textContent = "Sbagliato. La risposta corretta è evidenziata in verde.";
+                    feedback.style.color = "var(--error-color)";
+                }
+            } else {
+                // If not answered, mark correct anyway visually
+                labels[item.a].classList.add('correct-answer');
+                feedback.textContent = "Non risposta.";
+                feedback.style.color = "#orange";
+            }
+            feedback.style.display = 'block';
+        });
+
+        // Show modal result
+        const modal = document.getElementById('result-modal');
+        const scoreText = document.getElementById('score');
+        const msg = document.getElementById('message');
+        
+        scoreText.innerText = `${score}/${total}`;
+        
+        if (score === total) {
+            msg.innerText = "PERFETTO! Alessandra, sei un mostro di psicologia sociale!";
+        } else if (score >= 40) {
+            msg.innerText = "Ottimo lavoro! Ci siamo quasi.";
+        } else if (score >= 25) {
+            msg.innerText = "Non male, ma ripassa ancora un po'.";
+        } else {
+            msg.innerText = "Forse è il caso di riaprire i libri... o incolpare il Locus esterno!";
+        }
+
+        modal.style.display = 'flex';
+        
+        // Switch buttons
+        document.getElementById('submit-btn').style.display = 'none';
+        document.getElementById('retry-btn').style.display = 'inline-block';
+    }
+
+    function closeModal() {
+        document.getElementById('result-modal').style.display = 'none';
+        // Scroll to top
+        window.scrollTo(0, 0);
+    }
+
+    // Init
+    renderQuiz();
+
+</script>
+</body>
+</html>
